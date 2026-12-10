@@ -1,71 +1,108 @@
 <div align="center">
-  
-  <h1><code>wasm-pack-template</code></h1>
-  
-  <h2><a href="https://rustwasm.github.io/book/introduction.html">Game of life tutorial</a></h2>
 
-  <strong>A template for kick starting a Rust and WebAssembly project using <a href="https://github.com/rustwasm/wasm-pack">wasm-pack</a>.</strong>
+  <h1>🦀🕸 Game of Life — Rust + WebAssembly</h1>
 
-  <p>
-    <a href="https://travis-ci.org/rustwasm/wasm-pack-template"><img src="https://img.shields.io/travis/rustwasm/wasm-pack-template.svg?style=flat-square" alt="Build Status" /></a>
-  </p>
+  <strong>Implementação do <a href="https://pt.wikipedia.org/wiki/Jogo_da_vida">Jogo da Vida de Conway</a> em Rust, compilada para WebAssembly com <a href="https://github.com/rustwasm/wasm-pack">wasm-pack</a> e renderizada no navegador.</strong>
 
-  <h3>
-    <a href="https://rustwasm.github.io/docs/wasm-pack/tutorials/npm-browser-packages/index.html">Tutorial</a>
-    <span> | </span>
-    <a href="https://discordapp.com/channels/442252698964721669/443151097398296587">Chat</a>
-  </h3>
+  <sub>Projeto de estudo baseado no <a href="https://rustwasm.github.io/book/game-of-life/introduction.html">tutorial do Rust and WebAssembly Book</a>, com algumas extensões próprias.</sub>
 
-  <sub>Built with 🦀🕸 by <a href="https://rustwasm.github.io/">The Rust and WebAssembly Working Group</a></sub>
 </div>
 
-## About
+## Sobre
 
-[**📚 Read this template tutorial! 📚**][template-docs]
+O universo é uma grade toroidal (as bordas se conectam) de **128 × 128** células, inicializada aleatoriamente com ~50% de células vivas. A lógica da simulação roda inteiramente em Rust/Wasm; o JavaScript só lê a memória das células (sem cópia) e desenha a grade.
 
-This template is designed for compiling Rust libraries into WebAssembly and
-publishing the resulting package to NPM.
+A cada geração valem as regras clássicas:
 
-Be sure to check out [other `wasm-pack` tutorials online][tutorials] for other
-templates and usages of `wasm-pack`.
+1. Célula viva com menos de 2 vizinhas vivas morre (subpopulação).
+2. Célula viva com 2 ou 3 vizinhas vivas sobrevive.
+3. Célula viva com mais de 3 vizinhas vivas morre (superpopulação).
+4. Célula morta com exatamente 3 vizinhas vivas nasce (reprodução).
 
-[tutorials]: https://rustwasm.github.io/docs/wasm-pack/tutorials/index.html
-[template-docs]: https://rustwasm.github.io/docs/wasm-pack/tutorials/npm-browser-packages/index.html
+## Funcionalidades
 
-## 🚴 Usage
+Além do que o tutorial cobre, o projeto adiciona:
 
-### 🐑 Use `cargo generate` to Clone this Template
+- **Reiniciar** o universo com uma nova distribuição aleatória.
+- **Inverter** todas as células de uma vez (vivas ↔ mortas).
+- **Alternar** uma célula específica com um clique.
+- **Inserir padrões** em uma posição da grade.
+- **Profiling** de cada etapa do `tick` via `console.time` / `console.timeEnd`, visível na aba *Performance*/*Console* do navegador.
 
-[Learn more about `cargo generate` here.](https://github.com/ashleygwilliams/cargo-generate)
+## API exposta ao JavaScript
 
-```
-cargo generate --git https://github.com/rustwasm/wasm-pack-template.git --name my-project
-cd my-project
-```
+| Método | Descrição |
+| --- | --- |
+| `Universe.new()` | Cria um universo 128×128 com células aleatórias. |
+| `tick(range)` | Avança uma geração. `range` define a linha/coluna inicial processada (use `0` para a grade inteira). |
+| `restart()` | Gera uma nova distribuição aleatória. |
+| `render()` | Retorna a grade como texto (`◼` viva, `◻` morta). |
+| `cells()` | Ponteiro para o buffer de células na memória do Wasm (1 byte por célula). |
+| `width()` / `height()` | Dimensões do universo. |
+| `set_width(w)` / `set_height(h)` | Redimensiona e zera todas as células. |
+| `toggle_cell(row, col)` | Inverte o estado de uma célula. |
+| `toggle_live_cell()` | Inverte o estado de todas as células. |
+| `create_glider(row, col)` | Insere 3 células vivas em linha a partir de `(row, col)`. |
+| `create_pulsar_gerator(row, col)` | Insere um padrão 3×3 de células ao redor de `(row, col)`, com extensões nas direções norte e sul. |
 
-### 🛠️ Build with `wasm-pack build`
+Para testes em Rust, `get_cells()` e `set_cells(&[(row, col)])` permitem ler e definir o estado do universo diretamente.
 
-```
+## Como rodar
+
+### Pré-requisitos
+
+- [Rust](https://www.rust-lang.org/tools/install) (com o target `wasm32-unknown-unknown`)
+- [wasm-pack](https://rustwasm.github.io/wasm-pack/installer/)
+- [Node.js](https://nodejs.org/) e npm
+
+### Build
+
+```sh
 wasm-pack build
 ```
 
-### 🔬 Test in Headless Browsers with `wasm-pack test`
+O pacote gerado fica em `pkg/`.
 
+### Executar no navegador
+
+Seguindo a estrutura do tutorial, o frontend fica na pasta `www/`:
+
+```sh
+cd www
+npm install
+npm start
 ```
+
+Depois é só abrir `http://localhost:8080`.
+
+### Testes
+
+```sh
 wasm-pack test --headless --firefox
 ```
 
-### 🎁 Publish to NPM with `wasm-pack publish`
+## Estrutura
 
 ```
-wasm-pack publish
+├── src/
+│   ├── lib.rs      # Universe, regras do jogo, padrões e Timer
+│   └── utils.rs    # set_panic_hook (console_error_panic_hook)
+├── tests/          # testes wasm-bindgen
+└── www/            # frontend em JavaScript
 ```
 
-## 🔋 Batteries Included
+## Tecnologias
 
-* [`wasm-bindgen`](https://github.com/rustwasm/wasm-bindgen) for communicating
-  between WebAssembly and JavaScript.
-* [`console_error_panic_hook`](https://github.com/rustwasm/console_error_panic_hook)
-  for logging panic messages to the developer console.
-* [`wee_alloc`](https://github.com/rustwasm/wee_alloc), an allocator optimized
-  for small code size.
+- [`wasm-bindgen`](https://github.com/rustwasm/wasm-bindgen): ponte entre Rust e JavaScript
+- [`js-sys`](https://docs.rs/js-sys): acesso a `Math.random()` para gerar o estado inicial
+- [`web-sys`](https://docs.rs/web-sys): `console.log` e `console.time` para logs e profiling
+- [`console_error_panic_hook`](https://github.com/rustwasm/console_error_panic_hook): panics legíveis no console
+- [`wee_alloc`](https://github.com/rustwasm/wee_alloc) (opcional, feature `wee_alloc`): alocador otimizado para binários menores
+
+## Créditos
+
+Baseado no [Rust and WebAssembly Book](https://rustwasm.github.io/book/) e no template [`wasm-pack-template`](https://github.com/rustwasm/wasm-pack-template), do Rust and WebAssembly Working Group.
+
+## Licença
+
+Herdada do template original: [MIT](LICENSE_MIT) ou [Apache 2.0](LICENSE_APACHE), à sua escolha.
